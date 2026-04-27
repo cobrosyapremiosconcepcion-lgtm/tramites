@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestión de Trámites</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--bg4:#30363d;--border:#30363d;--border2:#484f58;--text:#e6edf3;--text2:#8b949e;--text3:#6e7681;--accent:#58a6ff;--accent2:#1f6feb;--green:#3fb950;--amber:#d29922;--red:#f85149;--purple:#bc8cff;--cyan:#79c0ff;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;height:52px;position:sticky;top:0;z-index:100;gap:0;}
+.logo{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:-.3px;margin-right:24px;white-space:nowrap;}
+.logo-icon{width:26px;height:26px;background:var(--accent2);border-radius:6px;display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:13px;height:13px;}
+
+.nav-tabs{display:flex;gap:2px;flex:1;}
+.nav-tab{display:flex;align-items:center;gap:6px;padding:0 14px;height:52px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;user-select:none;white-space:nowrap;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--text);border-bottom-color:var(--accent);}
+.nav-tab svg{width:14px;height:14px;flex-shrink:0;}
+.tab-badge{background:var(--bg4);border-radius:10px;padding:1px 6px;font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);}
+.nav-tab.active .tab-badge{background:var(--accent2);color:#fff;}
+#file-stats{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-left:auto;white-space:nowrap;}
+
+.app{display:flex;height:calc(100vh - 52px);overflow:hidden;}
+
+aside{width:248px;min-width:248px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-section{padding:13px 13px;border-bottom:1px solid var(--border);}
+.sidebar-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);margin-bottom:8px;}
+
+#upload-zone{border:1.5px dashed var(--border2);border-radius:9px;padding:15px 12px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);}
+#upload-zone:hover,#upload-zone.drag{border-color:var(--accent);background:rgba(88,166,255,.05);}
+#upload-zone .up-icon{font-size:22px;margin-bottom:5px;}
+#upload-zone p{font-size:11px;color:var(--text2);line-height:1.5;}
+#upload-zone strong{color:var(--accent);font-weight:500;}
+#file-input{display:none;}
+
+.search-wrap{position:relative;}
+.search-wrap input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px 6px 27px;color:var(--text);font-size:12px;font-family:'Sora',sans-serif;outline:none;transition:border-color .2s;}
+.search-wrap input:focus{border-color:var(--accent);}
+.search-wrap::before{content:'';position:absolute;left:8px;top:50%;transform:translateY(-50%);width:12px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") center/contain no-repeat;}
+
+.filter-scroll{overflow-y:auto;flex:1;padding-right:2px;}
+.filter-scroll::-webkit-scrollbar{width:3px;}
+.filter-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+.filter-chip{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:5px;cursor:pointer;transition:background .12s;user-select:none;}
+.filter-chip:hover{background:var(--bg3);}
+.filter-chip.active{background:rgba(88,166,255,.1);}
+.chip-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.chip-label{flex:1;font-size:11px;line-height:1.3;}
+.chip-count{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);background:var(--bg3);padding:1px 5px;border-radius:8px;}
+.filter-chip.active .chip-count{background:var(--accent2);color:#fff;}
+
+.btn-all{width:100%;padding:5px 8px;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--text2);font-size:11px;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s;text-align:center;margin-bottom:7px;}
+.btn-all:hover{border-color:var(--accent);color:var(--accent);}
+
+.area-chip{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:5px;cursor:pointer;transition:background .12s;user-select:none;}
+.area-chip:hover{background:var(--bg3);}
+.area-chip.active{background:rgba(88,166,255,.1);}
+.area-chip .adot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+.area-chip .chip-label{flex:1;font-size:11px;}
+.area-chip .chip-count{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);background:var(--bg3);padding:1px 5px;border-radius:8px;}
+.area-chip.active .chip-count{background:var(--accent2);color:#fff;}
+
+main{flex:1;overflow-y:auto;padding:18px 22px;}
+main::-webkit-scrollbar{width:5px;}
+main::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+.view{display:none;}
+.view.active{display:block;}
+
+#empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58vh;text-align:center;}
+.empty-icon{width:66px;height:66px;background:var(--bg2);border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:27px;margin-bottom:16px;border:1px solid var(--border);}
+#empty-state h2{font-size:17px;font-weight:600;margin-bottom:7px;}
+#empty-state p{color:var(--text2);font-size:12px;max-width:260px;line-height:1.6;}
+
+#stats-bar{display:none;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;}
+.stat-card .s-label{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.stat-card .s-value{font-size:22px;font-weight:700;font-family:'DM Mono',monospace;letter-spacing:-1px;}
+.stat-card .s-sub{font-size:10px;color:var(--text2);margin-top:2px;}
+.s-blue .s-value{color:var(--cyan);}
+.s-green .s-value{color:var(--green);}
+.s-amber .s-value{color:var(--amber);}
+.s-purple .s-value{color:var(--purple);}
+
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;}
+.section-header h2{font-size:14px;font-weight:600;}
+.sort-btns{display:flex;gap:4px;}
+.sort-btn{padding:3px 9px;background:transparent;border:1px solid var(--border);border-radius:5px;color:var(--text2);font-size:11px;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s;}
+.sort-btn:hover{border-color:var(--border2);color:var(--text);}
+.sort-btn.active{background:var(--bg3);border-color:var(--border2);color:var(--text);}
+
+#cards-grid{display:none;flex-direction:column;gap:7px;}
+.resp-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .2s;}
+.resp-card:hover{border-color:var(--border2);}
+.resp-header{display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;user-select:none;}
+.avatar{width:33px;height:33px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;font-family:'DM Mono',monospace;}
+.resp-info{flex:1;min-width:0;}
+.resp-name{font-weight:600;font-size:13px;letter-spacing:-.2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.resp-meta{font-size:11px;color:var(--text2);margin-top:2px;}
+.resp-right{display:flex;align-items:center;gap:7px;}
+.type-pills{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end;max-width:290px;}
+.type-pill{font-size:9px;font-family:'DM Mono',monospace;padding:2px 5px;border-radius:3px;white-space:nowrap;}
+.count-badge{background:var(--bg4);border:1px solid var(--border2);border-radius:7px;padding:3px 9px;font-family:'DM Mono',monospace;font-weight:500;font-size:13px;min-width:36px;text-align:center;flex-shrink:0;}
+.chevron{width:15px;height:15px;color:var(--text3);transition:transform .2s;flex-shrink:0;}
+.resp-card.open .chevron{transform:rotate(90deg);}
+
+.area-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:500;white-space:nowrap;}
+.ab-dot{width:5px;height:5px;border-radius:1px;flex-shrink:0;}
+
+.resp-table-wrap{display:none;border-top:1px solid var(--border);overflow-x:auto;}
+.resp-card.open .resp-table-wrap{display:block;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{padding:7px 13px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);background:var(--bg);border-bottom:1px solid var(--border);white-space:nowrap;}
+thead th:last-child{text-align:right;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,.02);}
+td{padding:7px 13px;vertical-align:middle;}
+td.expte{font-family:'DM Mono',monospace;font-size:11px;color:var(--text2);white-space:nowrap;}
+.tramite-tag{display:inline-block;font-size:10px;font-family:'DM Mono',monospace;padding:2px 6px;border-radius:4px;white-space:nowrap;}
+
+.tt-0{background:rgba(88,166,255,.15);color:#79c0ff;}
+.tt-1{background:rgba(63,185,80,.15);color:#56d364;}
+.tt-2{background:rgba(210,153,34,.15);color:#e3b341;}
+.tt-3{background:rgba(248,81,73,.15);color:#ff7b72;}
+.tt-4{background:rgba(188,140,255,.15);color:#bc8cff;}
+.tt-5{background:rgba(121,192,255,.15);color:#79c0ff;}
+.tt-6{background:rgba(57,211,83,.15);color:#39d353;}
+.tt-7{background:rgba(255,211,61,.15);color:#ffd93d;}
+.tt-8{background:rgba(255,123,114,.15);color:#ff7b72;}
+.tt-9{background:rgba(255,166,87,.15);color:#ffa657;}
+.tt-10{background:rgba(205,217,229,.1);color:#cdd9e5;}
+.tt-11{background:rgba(87,171,255,.15);color:#57abff;}
+.tt-12{background:rgba(163,198,118,.15);color:#a3c674;}
+.tt-13{background:rgba(241,168,148,.15);color:#f1a894;}
+.tt-14{background:rgba(149,117,205,.15);color:#9575cd;}
+.tt-15{background:rgba(77,182,172,.15);color:#4db6ac;}
+.av-0{background:rgba(88,166,255,.2);color:#79c0ff;}
+.av-1{background:rgba(63,185,80,.2);color:#56d364;}
+.av-2{background:rgba(210,153,34,.2);color:#e3b341;}
+.av-3{background:rgba(248,81,73,.2);color:#ff7b72;}
+.av-4{background:rgba(188,140,255,.2);color:#bc8cff;}
+.av-5{background:rgba(121,192,255,.2);color:#79c0ff;}
+.av-6{background:rgba(57,211,83,.2);color:#39d353;}
+.av-7{background:rgba(255,211,61,.2);color:#ffd93d;}
+.av-8{background:rgba(255,123,114,.2);color:#ff7b72;}
+.av-9{background:rgba(255,166,87,.2);color:#ffa657;}
+
+.mini-bar-wrap{display:flex;align-items:center;gap:7px;}
+.mini-bar{height:3px;border-radius:2px;background:var(--accent);min-width:2px;}
+.no-results{text-align:center;padding:34px;color:var(--text2);font-size:12px;}
+
+/* ─── AREAS VIEW ─── */
+.areas-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.areas-topbar h2{font-size:15px;font-weight:600;}
+.areas-topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.btn-save{padding:7px 16px;background:var(--accent2);border:none;border-radius:7px;color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;transition:opacity .15s;display:flex;align-items:center;gap:6px;}
+.btn-save:hover{opacity:.85;}
+.btn-save svg{width:13px;height:13px;}
+.save-ok{font-size:11px;color:var(--green);font-family:'DM Mono',monospace;opacity:0;transition:opacity .3s;}
+.save-ok.show{opacity:1;}
+
+.btn-export, .btn-sheets-update, .btn-sheets-edit{padding:7px 16px;background:transparent;border:1px solid var(--border2);border-radius:7px;color:var(--text);font-size:12px;font-weight:500;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s;display:flex;align-items:center;gap:6px;text-decoration:none;}
+.btn-export:hover, .btn-sheets-update:hover, .btn-sheets-edit:hover{background:var(--bg3);border-color:var(--accent);color:var(--accent);}
+.btn-sheets-update svg, .btn-sheets-edit svg, .btn-export svg{width:13px;height:13px;}
+
+.area-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
+.legend-pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:500;border:1px solid transparent;}
+.legend-dot{width:8px;height:8px;border-radius:2px;}
+
+.area-group{margin-bottom:20px;}
+.area-group-header{display:flex;align-items:center;gap:8px;margin-bottom:9px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.area-group-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.area-group-title{font-size:13px;font-weight:600;}
+.area-group-count{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;}
+
+.user-rows{display:flex;flex-direction:column;gap:5px;}
+.user-row{display:flex;align-items:center;gap:11px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:9px 13px;transition:border-color .15s;}
+.user-row:hover{border-color:var(--border2);}
+.ur-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;font-family:'DM Mono',monospace;flex-shrink:0;}
+.ur-name{flex:1;font-size:13px;font-weight:500;}
+.ur-count{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;min-width:70px;text-align:right;}
+.user-row select{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;font-family:'Sora',sans-serif;padding:5px 9px;outline:none;cursor:pointer;transition:border-color .15s;min-width:165px;}
+.user-row select:focus{border-color:var(--accent);}
+.user-row select option{background:var(--bg2);}
+
+.ungrouped-header{display:flex;align-items:center;gap:8px;margin-bottom:9px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.ungrouped-header span{font-size:13px;font-weight:600;color:var(--text2);}
+.ungrouped-header small{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;}
+
+#areas-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50vh;text-align:center;gap:12px;}
+#areas-empty .ei{font-size:30px;}
+#areas-empty p{color:var(--text2);font-size:12px;line-height:1.6;max-width:260px;}
+
+.import-status{font-size:11px;font-family:'DM Mono',monospace;padding:4px 8px;border-radius:4px;display:none;}
+.import-status.success{display:inline-block;background:rgba(63,185,80,.15);color:#3fb950;}
+.import-status.error{display:inline-block;background:rgba(248,81,73,.15);color:#f85149;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="white" stroke="none"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    </div>
+    Panel de Trámites
+  </div>
+
+  <nav class="nav-tabs">
+    <div class="nav-tab active" onclick="switchView('tramites',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Trámites <span class="tab-badge" id="tb-tramites">0</span>
+    </div>
+    <div class="nav-tab" onclick="switchView('areas',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Configurar Áreas <span class="tab-badge" id="tb-areas">0</span>
+    </div>
+  </nav>
+
+  <div id="file-stats"></div>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Cargar archivo</div>
+      <div id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="up-icon">📂</div>
+        <p><strong>Subir Excel</strong><br>.xls / .xlsx</p>
+      </div>
+      <input type="file" id="file-input" accept=".xls,.xlsx">
+    </div>
+
+    <div class="sidebar-section" id="ss-search" style="display:none">
+      <div class="sidebar-label">Buscar responsable</div>
+      <div class="search-wrap"><input type="text" id="search-input" placeholder="Filtrar por nombre..."></div>
+    </div>
+
+    <div class="sidebar-section" id="ss-area-filter" style="display:none">
+      <div class="sidebar-label">Filtrar por área</div>
+      <div class="filter-scroll" id="area-filter-list"></div>
+    </div>
+
+    <div class="sidebar-section" id="ss-types" style="display:none;flex:1;overflow:hidden;flex-direction:column;">
+      <div class="sidebar-label">Tipo de trámite</div>
+      <button class="btn-all" id="btn-all-types">Mostrar todos</button>
+      <div class="filter-scroll" id="filter-list"></div>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- TRAMITES VIEW -->
+    <div class="view active" id="view-tramites">
+      <div id="empty-state">
+        <div class="empty-icon">📋</div>
+        <h2>Sin datos cargados</h2>
+        <p>Subí un archivo Excel con columnas Expte, Trámite y Responsable para comenzar.</p>
+      </div>
+
+      <div id="stats-bar">
+        <div class="stat-card s-blue"><div class="s-label">Total trámites</div><div class="s-value" id="st-total">0</div><div class="s-sub">expedientes activos</div></div>
+        <div class="stat-card s-green"><div class="s-label">Responsables</div><div class="s-value" id="st-resp">0</div><div class="s-sub">personas asignadas</div></div>
+        <div class="stat-card s-amber"><div class="s-label">Tipos distintos</div><div class="s-value" id="st-types">0</div><div class="s-sub">categorías</div></div>
+        <div class="stat-card s-purple"><div class="s-label">Promedio / persona</div><div class="s-value" id="st-avg">0</div><div class="s-sub">trámites</div></div>
+      </div>
+
+      <div id="sh-wrap" style="display:none">
+        <div class="section-header">
+          <h2>Responsables</h2>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="visible-count" style="font-size:11px;color:var(--text2);font-family:'DM Mono',monospace;"></span>
+            <div class="sort-btns">
+              <button class="sort-btn active" onclick="setSort('count',this)">Mayor carga</button>
+              <button class="sort-btn" onclick="setSort('name',this)">A → Z</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cards-grid"></div>
+    </div>
+
+    <!-- AREAS VIEW -->
+    <div class="view" id="view-areas">
+      <div id="areas-empty">
+        <div class="ei">🏢</div>
+        <p>Cargá un archivo Excel primero para poder asignar áreas a los responsables.</p>
+      </div>
+      <div id="areas-editor" style="display:none">
+        <div class="areas-topbar">
+          <h2>Asignación de Áreas</h2>
+          <div class="areas-topbar-right">
+            <span class="import-status" id="import-status"></span>
+            <button class="btn-sheets-update" onclick="importFromSheets()" title="Actualizar áreas desde Google Sheets">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Actualizar desde Sheets
+            </button>
+            <a class="btn-sheets-edit" href="https://docs.google.com/spreadsheets/d/1MmfuUpzGb7HT8XE0Lq0EMoB_Dmx7zjDSlMomuI3050s/edit?usp=sharing" target="_blank" rel="noopener" title="Editar en Google Sheets">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Editar Sheets
+            </a>
+            <button class="btn-export" onclick="exportAreas()" title="Exportar asignaciones a Excel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Exportar asignaciones
+            </button>
+            <span class="save-ok" id="save-ok">✓ Guardado</span>
+            <button class="btn-save" onclick="saveAreas()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Guardar asignaciones
+            </button>
+          </div>
+        </div>
+        <div class="area-legend" id="area-legend"></div>
+        <div id="areas-by-group"></div>
+        <div id="ungrouped-section">
+          <div class="ungrouped-header"><span>Sin área asignada</span><small id="ug-count"></small></div>
+          <div class="user-rows" id="ungrouped-rows"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const AREAS = [
+  {id:'monitoria',   label:'Área Monitoria',    color:'#58a6ff', bg:'rgba(88,166,255,.15)'},
+  {id:'postulatoria',label:'Área Postulatoria', color:'#bc8cff', bg:'rgba(188,140,255,.15)'},
+  {id:'conclusiva',  label:'Área Conclusiva',   color:'#3fb950', bg:'rgba(63,185,80,.15)'},
+  {id:'mesa',        label:'Mesa de Entradas',  color:'#d29922', bg:'rgba(210,153,34,.15)'},
+  {id:'apremios1',   label:'Apremios 1',        color:'#ff7b72', bg:'rgba(248,81,73,.15)'},
+  {id:'apremios2',   label:'Apremios 2',        color:'#ffa657', bg:'rgba(255,166,87,.15)'},
+  {id:'direccion',   label:'Dirección',         color:'#79c0ff', bg:'rgba(121,192,255,.15)'},
+];
+const AMAP = Object.fromEntries(AREAS.map(a=>[a.id,a]));
+
+const COLORS=['tt-0','tt-1','tt-2','tt-3','tt-4','tt-5','tt-6','tt-7','tt-8','tt-9','tt-10','tt-11','tt-12','tt-13','tt-14','tt-15'];
+const AVC=['av-0','av-1','av-2','av-3','av-4','av-5','av-6','av-7','av-8','av-9'];
+const DOTS=['#79c0ff','#56d364','#e3b341','#ff7b72','#bc8cff','#79c0ff','#39d353','#ffd93d','#ff7b72','#ffa657','#cdd9e5','#57abff','#a3c674','#f1a894','#9575cd','#4db6ac'];
+
+let allData=[], activeTypes=new Set(), allTypes=[], typeColorMap={}, searchQuery='', sortMode='count';
+let userAreas={}, activeAreaFilter=new Set(), allResp=[];
+
+try{userAreas=JSON.parse(localStorage.getItem('tramites_areas')||'{}');}catch(e){}
+
+/* NAV */
+function switchView(id,el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='areas') renderAreasEditor();
+}
+
+/* FILE */
+const uz=document.getElementById('upload-zone'), fi=document.getElementById('file-input');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag');if(e.dataTransfer.files[0])processFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',e=>{if(e.target.files[0])processFile(e.target.files[0]);});
+
+function processFile(file){
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const json=XLSX.utils.sheet_to_json(ws,{defval:''});
+    allData=json.map(row=>{
+      const k=Object.keys(row);
+      const ek=k.find(x=>/expte|expediente/i.test(x))||k[0];
+      const tk=k.find(x=>/tr.mite|tramite|tipo/i.test(x))||k[1];
+      const rk=k.find(x=>/responsable|resp/i.test(x))||k[2];
+      return{expte:String(row[ek]||'').trim(),tramite:String(row[tk]||'').trim().toUpperCase(),responsable:String(row[rk]||'').trim().toLowerCase()};
+    }).filter(r=>r.responsable&&r.tramite);
+    allResp=[...new Set(allData.map(r=>r.responsable))].sort();
+    const tc={};allData.forEach(r=>{tc[r.tramite]=(tc[r.tramite]||0)+1;});
+    allTypes=Object.entries(tc).sort((a,b)=>b[1]-a[1]).map(([t])=>t);
+    allTypes.forEach((t,i)=>typeColorMap[t]=i%COLORS.length);
+    activeTypes=new Set(allTypes);activeAreaFilter=new Set();
+    document.getElementById('file-stats').textContent=`${file.name} · ${allData.length} registros`;
+    document.getElementById('tb-tramites').textContent=allData.length.toLocaleString('es-AR');
+    document.getElementById('tb-areas').textContent=allResp.length;
+    buildUI();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function buildUI(){
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('stats-bar').style.display='grid';
+  document.getElementById('cards-grid').style.display='flex';
+  document.getElementById('ss-search').style.display='block';
+  document.getElementById('ss-types').style.display='flex';
+  document.getElementById('sh-wrap').style.display='block';
+  document.getElementById('areas-empty').style.display='none';
+  document.getElementById('areas-editor').style.display='block';
+  buildAreaFilterSidebar();
+  buildFilterList();
+  renderAll();
+}
+
+function buildFilterList(){
+  const fl=document.getElementById('filter-list');fl.innerHTML='';
+  allTypes.forEach((type,i)=>{
+    const total=allData.filter(r=>r.tramite===type).length;
+    const div=document.createElement('div');div.className='filter-chip active';div.dataset.type=type;
+    div.innerHTML=`<div class="chip-dot" style="background:${DOTS[i%DOTS.length]}"></div><div class="chip-label">${type}</div><div class="chip-count">${total}</div>`;
+    div.addEventListener('click',()=>toggleType(type,div));fl.appendChild(div);
+  });
+}
+
+function toggleType(type,el){
+  if(activeTypes.has(type)){activeTypes.delete(type);el.classList.remove('active');}
+  else{activeTypes.add(type);el.classList.add('active');}
+  renderAll();
+}
+document.getElementById('btn-all-types').addEventListener('click',()=>{
+  if(activeTypes.size===allTypes.length){activeTypes.clear();document.querySelectorAll('#filter-list .filter-chip').forEach(c=>c.classList.remove('active'));}
+  else{activeTypes=new Set(allTypes);document.querySelectorAll('#filter-list .filter-chip').forEach(c=>c.classList.add('active'));}
+  renderAll();
+});
+document.getElementById('search-input').addEventListener('input',e=>{searchQuery=e.target.value.toLowerCase().trim();renderAll();});
+
+function buildAreaFilterSidebar(){
+  const assigned=new Set(Object.values(userAreas).filter(Boolean));
+  if(!assigned.size){document.getElementById('ss-area-filter').style.display='none';return;}
+  document.getElementById('ss-area-filter').style.display='block';
+  const list=document.getElementById('area-filter-list');list.innerHTML='';
+  const allChip=document.createElement('div');
+  allChip.className='area-chip'+(activeAreaFilter.size===0?' active':'');
+  allChip.innerHTML=`<div class="adot" style="background:var(--text3)"></div><div class="chip-label">Todas las áreas</div><div class="chip-count">${allResp.length}</div>`;
+  allChip.addEventListener('click',()=>{activeAreaFilter.clear();buildAreaFilterSidebar();renderAll();});
+  list.appendChild(allChip);
+  AREAS.filter(a=>assigned.has(a.id)).forEach(area=>{
+    const users=allResp.filter(u=>userAreas[u]===area.id);
+    const chip=document.createElement('div');
+    chip.className='area-chip'+(activeAreaFilter.has(area.id)?' active':'');
+    chip.innerHTML=`<div class="adot" style="background:${area.color}"></div><div class="chip-label">${area.label}</div><div class="chip-count">${users.length}</div>`;
+    chip.addEventListener('click',()=>{
+      if(activeAreaFilter.has(area.id))activeAreaFilter.delete(area.id);else activeAreaFilter.add(area.id);
+      buildAreaFilterSidebar();renderAll();
+    });
+    list.appendChild(chip);
+  });
+}
+
+function setSort(mode,el){sortMode=mode;document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderAll();}
+
+function renderAll(){
+  const filtered=allData.filter(r=>activeTypes.has(r.tramite));
+  const groups={};filtered.forEach(r=>{if(!groups[r.responsable])groups[r.responsable]=[];groups[r.responsable].push(r);});
+  let resp=Object.entries(groups);
+  if(activeAreaFilter.size>0)resp=resp.filter(([n])=>activeAreaFilter.has(userAreas[n]||''));
+  if(searchQuery)resp=resp.filter(([n])=>n.includes(searchQuery));
+  if(sortMode==='count')resp.sort((a,b)=>b[1].length-a[1].length);
+  else resp.sort((a,b)=>a[0].localeCompare(b[0]));
+
+  const totalT=filtered.length,totalR=Object.keys(groups).length;
+  document.getElementById('st-total').textContent=totalT.toLocaleString('es-AR');
+  document.getElementById('st-resp').textContent=totalR;
+  document.getElementById('st-types').textContent=activeTypes.size;
+  document.getElementById('st-avg').textContent=totalR>0?Math.round(totalT/totalR):0;
+  document.getElementById('visible-count').textContent=`${resp.length} responsable${resp.length!==1?'s':''} · ${resp.reduce((s,[,i])=>s+i.length,0)} trámites`;
+
+  const grid=document.getElementById('cards-grid');
+  const maxC=resp.length?Math.max(...resp.map(([,i])=>i.length)):1;
+  const openSet=new Set();grid.querySelectorAll('.resp-card.open').forEach(c=>openSet.add(c.dataset.resp));
+  grid.innerHTML='';
+  if(!resp.length){grid.innerHTML='<div class="no-results">No hay trámites con los filtros actuales.</div>';return;}
+
+  resp.forEach(([name,items])=>{
+    const initials=name.replace(/[^a-z]/g,'').slice(0,2).toUpperCase();
+    const avIdx=allResp.indexOf(name)%AVC.length;
+    const count=items.length;
+    const barW=Math.round((count/maxC)*100);
+    const aInfo=userAreas[name]?AMAP[userAreas[name]]:null;
+    const tb={};items.forEach(r=>{tb[r.tramite]=(tb[r.tramite]||0)+1;});
+    const sp=Object.entries(tb).sort((a,b)=>b[1]-a[1]);
+    const pills=sp.slice(0,3).map(([t,c])=>`<span class="type-pill ${COLORS[typeColorMap[t]]}">${t} <strong style="opacity:.8">${c}</strong></span>`).join('');
+    const badge=aInfo?`<span class="area-badge" style="background:${aInfo.bg};color:${aInfo.color}"><span class="ab-dot" style="background:${aInfo.color}"></span>${aInfo.label}</span>`:'';
+
+    const card=document.createElement('div');
+    card.className='resp-card'+(openSet.has(name)?' open':'');card.dataset.resp=name;
+    card.innerHTML=`
+      <div class="resp-header">
+        <div class="avatar ${AVC[avIdx]}">${initials}</div>
+        <div class="resp-info">
+          <div class="resp-name">${name}${badge}</div>
+          <div class="resp-meta"><div class="mini-bar-wrap"><div class="mini-bar" style="width:${barW}px"></div><span>${count} trámite${count!==1?'s':''}</span></div></div>
+        </div>
+        <div class="resp-right">
+          <div class="type-pills">${pills}</div>
+          <div class="count-badge">${count}</div>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+      <div class="resp-table-wrap">
+        <table>
+          <thead><tr><th style="width:110px">Expediente</th><th>Trámite</th><th style="width:185px;text-align:right">Tipo</th></tr></thead>
+          <tbody>${items.map(r=>`<tr><td class="expte">${r.expte||'—'}</td><td>${r.tramite}</td><td style="text-align:right"><span class="tramite-tag ${COLORS[typeColorMap[r.tramite]]}">${r.tramite}</span></td></tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    card.querySelector('.resp-header').addEventListener('click',()=>card.classList.toggle('open'));
+    grid.appendChild(card);
+  });
+}
+
+/* AREAS EDITOR */
+function renderAreasEditor(){
+  if(!allResp.length)return;
+  // legend
+  document.getElementById('area-legend').innerHTML=AREAS.map(a=>
+    `<div class="legend-pill" style="background:${a.bg};border-color:${a.color}30;color:${a.color}"><div class="legend-dot" style="background:${a.color}"></div>${a.label}</div>`
+  ).join('');
+
+  const byArea={};AREAS.forEach(a=>{byArea[a.id]=[];});
+  const unassigned=[];
+  allResp.forEach(name=>{
+    const aid=userAreas[name];
+    if(aid&&byArea[aid])byArea[aid].push(name);else unassigned.push(name);
+  });
+
+  const container=document.getElementById('areas-by-group');container.innerHTML='';
+  AREAS.forEach(area=>{
+    const users=byArea[area.id];if(!users.length)return;
+    const g=document.createElement('div');g.className='area-group';
+    g.innerHTML=`<div class="area-group-header"><div class="area-group-dot" style="background:${area.color}"></div><div class="area-group-title">${area.label}</div><div class="area-group-count">${users.length} usuario${users.length!==1?'s':''}</div></div><div class="user-rows">${users.map(u=>urHTML(u)).join('')}</div>`;
+    container.appendChild(g);
+    g.querySelectorAll('select').forEach(sel=>sel.addEventListener('change',e=>{
+      const v=e.target.value;
+      if(v)userAreas[e.target.dataset.user]=v;else delete userAreas[e.target.dataset.user];
+      renderAreasEditor();buildAreaFilterSidebar();renderAll();
+    }));
+  });
+
+  document.getElementById('ug-count').textContent=`${unassigned.length} sin asignar`;
+  document.getElementById('ungrouped-rows').innerHTML=unassigned.map(u=>urHTML(u)).join('');
+  document.getElementById('ungrouped-rows').querySelectorAll('select').forEach(sel=>sel.addEventListener('change',e=>{
+    const v=e.target.value;
+    if(v)userAreas[e.target.dataset.user]=v;else delete userAreas[e.target.dataset.user];
+    renderAreasEditor();buildAreaFilterSidebar();renderAll();
+  }));
+  document.getElementById('ungrouped-section').style.display=unassigned.length?'block':'none';
+}
+
+function urHTML(name){
+  const avIdx=allResp.indexOf(name)%AVC.length;
+  const initials=name.replace(/[^a-z]/g,'').slice(0,2).toUpperCase();
+  const count=allData.filter(r=>r.responsable===name).length;
+  const sel=userAreas[name]||'';
+  const opts=AREAS.map(a=>`<option value="${a.id}"${sel===a.id?' selected':''}>${a.label}</option>`).join('');
+  return `<div class="user-row"><div class="ur-avatar ${AVC[avIdx]}">${initials}</div><div class="ur-name">${name}</div><div class="ur-count">${count} trámite${count!==1?'s':''}</div><select data-user="${name}"><option value="">— Sin área —</option>${opts}</select></div>`;
+}
+
+function saveAreas(){
+  try{localStorage.setItem('tramites_areas',JSON.stringify(userAreas));}catch(e){}
+  const ok=document.getElementById('save-ok');ok.classList.add('show');setTimeout(()=>ok.classList.remove('show'),2200);
+  buildAreaFilterSidebar();renderAll();
+}
+
+/* EXPORT FUNCTION */
+function exportAreas(){
+  if(!allResp.length) return;
+
+  const rows = [];
+  allResp.forEach(name => {
+    const areaId = userAreas[name] || '';
+    const areaLabel = areaId && AMAP[areaId] ? AMAP[areaId].label : 'Sin área asignada';
+    const count = allData.filter(r => r.responsable === name).length;
+    rows.push({
+      'Responsable': name,
+      'Área asignada': areaLabel,
+      'Cantidad de trámites': count
+    });
+  });
+
+  // Ordenar: primero los que tienen área, luego sin área, alfabéticamente
+  rows.sort((a, b) => {
+    const aHasArea = a['Área asignada'] !== 'Sin área asignada' ? 0 : 1;
+    const bHasArea = b['Área asignada'] !== 'Sin área asignada' ? 0 : 1;
+    if (aHasArea !== bHasArea) return aHasArea - bHasArea;
+    if (a['Área asignada'] !== b['Área asignada']) return a['Área asignada'].localeCompare(b['Área asignada']);
+    return a['Responsable'].localeCompare(b['Responsable']);
+  });
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Asignaciones de áreas");
+  XLSX.writeFile(wb, "asignacion_areas.xlsx");
+}
+
+/* IMPORT FROM GOOGLE SHEETS */
+async function importFromSheets() {
+  const statusEl = document.getElementById('import-status');
+  statusEl.className = 'import-status';
+  statusEl.textContent = '';
+  
+  try {
+    // URL de exportación CSV (pública, sin autenticación)
+    const sheetId = '1MmfuUpzGb7HT8XE0Lq0EMoB_Dmx7zjDSlMomuI3050s';
+    const url = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv`;
+    
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('No se pudo acceder al archivo. Verificá que sea público.');
+    
+    const csvText = await response.text();
+    const lines = csvText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    
+    if (lines.length === 0) {
+      throw new Error('El archivo está vacío.');
+    }
+
+    // Determinar si la primera línea es cabecera
+    let startIndex = 0;
+    const firstLine = lines[0].toLowerCase();
+    if (firstLine.includes('responsable') || firstLine.includes('área') || firstLine.includes('area')) {
+      startIndex = 1;
+    }
+
+    const newAreas = {};
+    let importedCount = 0;
+
+    for (let i = startIndex; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i]);
+      if (cols.length < 2) continue;
+      
+      const userName = cols[0].trim().toLowerCase();
+      const areaName = cols[1].trim();
+      
+      if (!userName || !areaName) continue;
+      
+      // Buscar el área por nombre (ignorando mayúsculas/minúsculas y tildes)
+      const area = AREAS.find(a => 
+        a.label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === 
+        areaName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      );
+      
+      if (area) {
+        newAreas[userName] = area.id;
+        importedCount++;
+      }
+    }
+
+    if (importedCount === 0) {
+      throw new Error('No se encontraron usuarios con áreas válidas en el archivo.');
+    }
+
+    // Actualizar userAreas con los datos importados
+    userAreas = { ...userAreas, ...newAreas };
+    
+    // Guardar en localStorage
+    try {
+      localStorage.setItem('tramites_areas', JSON.stringify(userAreas));
+    } catch(e) {}
+    
+    // Actualizar UI
+    renderAreasEditor();
+    buildAreaFilterSidebar();
+    renderAll();
+    
+    statusEl.textContent = `✓ ${importedCount} usuarios actualizados`;
+    statusEl.className = 'import-status success';
+    setTimeout(() => {
+      statusEl.className = 'import-status';
+      statusEl.textContent = '';
+    }, 3000);
+    
+  } catch (error) {
+    statusEl.textContent = `✗ ${error.message}`;
+    statusEl.className = 'import-status error';
+    setTimeout(() => {
+      statusEl.className = 'import-status';
+      statusEl.textContent = '';
+    }, 5000);
+  }
+}
+
+// Función auxiliar para parsear una línea CSV respetando comillas
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (inQuotes && i + 1 < line.length && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+</script>
+</body>
+</html>
